@@ -1,0 +1,55 @@
+name: Build and verify an image
+description: Build one Linux image, load it into Docker, and run its optional smoke test
+inputs:
+  image:
+    description: Name of the directory under images
+    required: true
+  platform:
+    description: Target Linux platform
+    required: true
+  version:
+    description: Version for the OCI image label
+    default: ''
+outputs:
+  local-image:
+    description: Reference of the verified local image
+    value: ${{ steps.verify.outputs.local-image }}
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v4
+
+    - name: Build and load image
+      uses: docker/build-push-action@v7
+      with:
+        context: images/${{ inputs.image }}
+        platforms: ${{ inputs.platform }}
+        tags: local/${{ inputs.image }}:ci
+        load: true
+        pull: true
+        labels: |
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+          org.opencontainers.image.version=${{ inputs.version || github.sha }}
+        cache-from: type=gha,scope=${{ inputs.image }}-${{ runner.arch }}
+        cache-to: type=gha,mode=min,scope=${{ inputs.image }}-${{ runner.arch }},ignore-error=true
+
+    - name: Verify loaded image
+      id: verify
+      shell: bash
+      env:
+        NAME: ${{ inputs.image }}
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        image="local/$NAME:ci"
+        actual="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
+        if [[ "$actual" != "$PLATFORM" ]]; then
+          echo "Expected $PLATFORM, got $actual" >&2
+          exit 1
+        fi
+        smoke="images/$NAME/smoke.sh"
+        if [[ -f "$smoke" ]]; then
+          bash "$smoke" "$image" "$PLATFORM"
+        fi
+        printf 'local-image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+        printf 'Verified the build of `%s` on `%s`.\n' "$NAME" "$PLATFORM" >> "$GITHUB_STEP_SUMMARY"
