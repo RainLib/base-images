@@ -82,6 +82,10 @@ jobs:
       packages: write
     strategy:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    outputs:
+      ref: ${{ steps.destination.outputs.ref }}
+      registry: ${{ steps.destination.outputs.registry }}
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -136,6 +140,7 @@ jobs:
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Push verified image
+        id: push
         shell: bash
         env:
           LOCAL_IMAGE: ${{ steps.build.outputs.local-image }}
@@ -145,5 +150,51 @@ jobs:
           docker image tag "$LOCAL_IMAGE" "$REMOTE_IMAGE"
           docker image push "$REMOTE_IMAGE"
           digest="$(docker buildx imagetools inspect "$REMOTE_IMAGE" --format '{{json .Manifest}}' | jq -er '.digest')"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
           printf 'Published `%s` on `%s` with digest `%s`.\n' \
             "$REMOTE_IMAGE" "$PLATFORM" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  verify-pull:
+    name: Verify GHCR pull (${{ matrix.platform }})
+    needs: [plan, publish]
+    if: needs.publish.outputs.registry == 'ghcr.io'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull and run published image
+        shell: bash
+        env:
+          IMAGE: ${{ needs.publish.outputs.ref }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
+          NAME: ${{ matrix.image }}
+        run: |
+          docker pull --platform "$PLATFORM" "$IMAGE"
+          exact_image="${IMAGE%:*}@$DIGEST"
+          actual="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$exact_image")"
+          if [[ "$actual" != "$PLATFORM" ]]; then
+            echo "Expected $PLATFORM, got $actual" >&2
+            exit 1
+          fi
+          smoke="images/$NAME/smoke.sh"
+          if [[ -f "$smoke" ]]; then
+            bash "$smoke" "$exact_image" "$PLATFORM"
+          fi
+          printf 'Verified pull of `%s` (`%s`) on `%s`.\n' \
+            "$IMAGE" "$DIGEST" "$PLATFORM" | tee -a "$GITHUB_STEP_SUMMARY"

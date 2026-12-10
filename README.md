@@ -13,6 +13,8 @@
 
 默认使用 GitHub Actions 自带的 `GITHUB_TOKEN` 发布到 `ghcr.io/rainlib/<镜像名>`。GHCR 的首次发布为私有包，需要公开拉取时可在包的设置页调整可见性。 [GitHub Container registry 文档](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 
+GHCR 发布完成后，独立的 Runner 会用只读凭据按 tag 拉取镜像，核对 digest 和平台，并运行该镜像的试运行脚本。
+
 发布到 Harbor 等 Registry 时，在仓库的 `Settings → Secrets and variables → Actions` 配置以下项目。
 
 | 类型 | 名称 | 值 |
