@@ -1,6 +1,6 @@
 # Base Images
 
-这个仓库集中构建和发布基础镜像。PR 和 `main` 分支运行构建验证，也可以在 [Actions](https://github.com/RainLib/base-images/actions/workflows/base-images.yml) 手动选择镜像。镜像版本 tag 触发构建、验证和发布，运行摘要提供镜像地址和 digest。
+这个仓库集中构建和发布基础镜像。PR 和 `main` 分支运行构建验证，Actions 支持手动选择镜像。镜像版本 tag 触发构建、验证和发布，运行摘要提供镜像地址和 digest。 [查看 Actions](https://github.com/RainLib/base-images/actions/workflows/base-images.yml)
 
 ## 添加镜像
 
@@ -37,7 +37,7 @@ git push origin refs/tags/desensitize-runtime-base/v1.21.0
 
 ## 脱敏运行时镜像
 
-`desensitize-runtime-base` 包含 JRE 21、LibreOffice、中文字体、OfficeCLI `v0.1.36` 和固定提交的 pdf2docx。构建时校验 OfficeCLI 二进制摘要，并运行 pdf2docx 转换验证。容器试运行使用合成文档完成 DOCX → PDF → DOCX 转换。
+`desensitize-runtime-base` 面向 `linux/amd64`，包含 JRE 21、LibreOffice、中文字体、OfficeCLI `v0.1.36` 和固定提交的 pdf2docx。OfficeCLI 使用可在 Ubuntu 24.04 运行的静态 musl 发布包。构建时校验 OfficeCLI 二进制摘要，并运行 pdf2docx 转换验证。容器试运行使用合成文档完成 DOCX → PDF → DOCX 转换。
 
 ```bash
 docker buildx build --platform linux/amd64 --load \

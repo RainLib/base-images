@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1.7
-# Ubuntu 24.04 provides the glibc used by the OfficeCLI Linux release.
 FROM eclipse-temurin:21-jre-noble
 
 ARG OFFICECLI_REPO=RainLib/Foldly
@@ -46,10 +45,10 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     && pdf2docx --help >/dev/null \
     && /opt/pdf2docx-venv/bin/python /usr/local/libexec/verify-pdf2docx-install.py "${PDF2DOCX_REPO}" "${PDF2DOCX_REF}"
 
+# Use the static musl release on Noble, where the GNU release's glibc is unavailable.
 RUN case "$TARGETARCH" in \
-         amd64) binary=officecli-linux-x64 ;; \
-         arm64) binary=officecli-linux-arm64 ;; \
-         *) echo "Unsupported OfficeCLI architecture: $TARGETARCH" >&2; exit 1 ;; \
+         amd64) binary=officecli-linux-alpine-x64 ;; \
+         *) echo "This image supports linux/amd64. Got linux/$TARGETARCH." >&2; exit 1 ;; \
     esac \
     && base_url="https://github.com/${OFFICECLI_REPO}/releases/download/${OFFICECLI_VERSION}" \
     && cd /tmp \
@@ -60,7 +59,7 @@ RUN case "$TARGETARCH" in \
     && install -m 755 "$binary" /usr/local/bin/officecli \
     && reported_version="$(officecli --version)" \
     && printf '%s\n' "$reported_version" \
-    && [ "${reported_version##* }" = "${OFFICECLI_VERSION#v}" ] \
+    && [ "$reported_version" = "officecli ${OFFICECLI_VERSION#v}" ] \
     && printf '%s\n' "$OFFICECLI_VERSION" > /usr/local/bin/officecli.version \
     && rm -f "$binary" officecli.sha256 officecli-target.sha256
 

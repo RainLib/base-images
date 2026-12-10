@@ -10,7 +10,7 @@ docker run --rm --network none --platform "$platform" "$image" sh -euc '
   version="$(cat /usr/local/bin/officecli.version)"
   reported_version="$(officecli --version)"
   printf "%s\n" "$reported_version"
-  test "${reported_version##* }" = "${version#v}"
+  test "$reported_version" = "officecli ${version#v}"
 
   work="$(mktemp -d)"
   officecli create "$work/sample.docx"
