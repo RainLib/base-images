@@ -31,17 +31,16 @@ def matrix_entry(directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--image", help="Build a single image directory")
-    selection.add_argument("--tag", help="Release tag in the form image/v1.2.3")
+    parser.add_argument("--image", help="Build a single image directory")
+    parser.add_argument("--version", default="", help="Version to publish, such as 1.2.3")
     args = parser.parse_args()
 
-    image, version = args.image, ""
-    if args.tag is not None:
-        release = re.fullmatch(f"({IMAGE_NAME})/v({VERSION})", args.tag)
-        if not release or len(release[2]) > 128:
-            parser.error("release tag must use the form image/v1.2.3")
-        image, version = release.groups()
+    image, version = args.image, args.version
+    if version:
+        if not image:
+            parser.error("select a single image to publish")
+        if len(version) > 128 or not re.fullmatch(VERSION, version):
+            parser.error("release version must use a format such as 1.2.3")
 
     directories = [path.parent for path in sorted(IMAGES.glob("*/Dockerfile")) if path.is_file()]
     if image is not None:

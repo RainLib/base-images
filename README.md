@@ -1,10 +1,10 @@
 # Base Images
 
-这个仓库集中构建和发布基础镜像。PR 和 `main` 分支运行构建验证，Actions 支持手动选择镜像。镜像版本 tag 触发构建、验证和发布，运行摘要提供镜像地址和 digest。 [查看 Actions](https://github.com/RainLib/base-images/actions/workflows/base-images.yml)
+这个仓库集中构建和发布基础镜像。工作流由 Actions 的 **Run workflow** 手动启动，发布后的运行摘要提供镜像地址和 digest。 [查看 Actions](https://github.com/RainLib/base-images/actions/workflows/base-images.yml)
 
 ## 添加镜像
 
-在 `images/<镜像名>/` 放入 `Dockerfile` 和它需要的文件。工作流自动发现该目录，目录名就是镜像名，构建上下文也使用该目录。
+在 `images/<镜像名>/` 放入 `Dockerfile` 和它需要的文件。目录名就是镜像名，构建上下文也使用该目录。选择 **All images** 时会自动发现新镜像。需要单独选中该镜像时，在工作流的 `workflow_dispatch.inputs.image.options` 中加入目录名。 [镜像选项](.github/workflows/base-images.yml)
 
 - 省略 `image.json` 时构建 `linux/amd64`。需要 ARM64 时添加 `image.json`，内容为 `{"platform":"linux/arm64"}`。
 - 可以在同一目录添加 `smoke.sh`。工作流会在构建后运行 `bash smoke.sh <本地镜像引用> <平台>`。脚本以退出码报告验证结果。
@@ -26,16 +26,12 @@ GHCR 发布完成后，独立的 Runner 会用只读凭据按 tag 拉取镜像�
 
 GitHub 托管 Runner 需要能访问目标 Registry 的 HTTPS 入口。仅内网可达的 Harbor 可以在内网机器从 GHCR 拉取镜像，再推送到 Harbor。
 
-## 发布版本
+## 手动构建与发布
 
-在 `main` 上打 `<镜像名>/v<版本>` tag。下面的命令发布 `desensitize-runtime-base:1.21.0`，地址由上面的配置决定。
+在 **Actions → Base images → Run workflow** 打开表单。
 
-```bash
-git switch main
-git pull --ff-only
-git tag desensitize-runtime-base/v1.21.0
-git push origin refs/tags/desensitize-runtime-base/v1.21.0
-```
+- **构建验证** 选择 **All images** 或一个镜像，版本留空。
+- **发布** 选择 `main` 和一个镜像，填写版本号，例如 `1.21.1`。工作流会构建并发布所选镜像，GHCR 发布后会验证远端拉取。
 
 ## 脱敏运行时镜像
 

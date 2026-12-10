@@ -1,15 +1,18 @@
 name: Base images
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-    tags: ['*/v*']
   workflow_dispatch:
     inputs:
       image:
-        description: Image directory name (blank builds all images)
+        description: Image to build
+        type: choice
+        required: true
+        default: All images
+        options:
+          - All images
+          - desensitize-runtime-base
+      version:
+        description: Version to publish, e.g. 1.21.1 (leave blank to verify)
         type: string
         required: false
 
@@ -17,12 +20,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: base-images-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: base-images-${{ inputs.image }}-${{ inputs.version || github.ref }}
+  cancel-in-progress: ${{ inputs.version == '' }}
 
 jobs:
   plan:
-    if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.discover.outputs.matrix }}
@@ -38,17 +40,15 @@ jobs:
         shell: bash
         env:
           IMAGE: ${{ inputs.image }}
-          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
+          VERSION: ${{ inputs.version }}
         run: |
-          args=()
-          if [[ -n "$RELEASE_TAG" ]]; then
-            if ! git merge-base --is-ancestor HEAD origin/main; then
-              echo "Release tags must point to a commit on main." >&2
-              exit 1
-            fi
-            args=(--tag "$RELEASE_TAG")
-          elif [[ -n "$IMAGE" ]]; then
-            args=(--image "$IMAGE")
+          if [[ -n "$VERSION" ]] && ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Select main to publish an image." >&2
+            exit 1
+          fi
+          args=(--version "$VERSION")
+          if [[ "$IMAGE" != 'All images' ]]; then
+            args+=(--image "$IMAGE")
           fi
           python3 scripts/plan.py "${args[@]}" >> "$GITHUB_OUTPUT"
 
