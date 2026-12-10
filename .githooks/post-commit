@@ -1,0 +1,4 @@
+#!/bin/sh
+# A commit limited to explicit paths uses a separate index for pre-commit.
+git diff --cached --quiet -- .github/workflows/base-images.yml ||
+    exec python3 scripts/sync-image-options.py

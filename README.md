@@ -4,7 +4,15 @@
 
 ## 添加镜像
 
-在 `images/<镜像名>/` 放入 `Dockerfile` 和它需要的文件。目录名就是镜像名，构建上下文也使用该目录。选择 **All images** 时会自动发现新镜像。需要单独选中该镜像时，在工作流的 `workflow_dispatch.inputs.image.options` 中加入目录名。 [镜像选项](.github/workflows/base-images.yml)
+在 `images/<镜像名>/` 放入 `Dockerfile` 和它需要的文件。目录名就是镜像名，构建上下文也使用该目录。选择 **All images** 时会自动发现新镜像。
+
+本机需要 Python 3。新检出的仓库启用一次本地 Git 钩子。
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+暂存并提交 Dockerfile 的新增或删除时，钩子会根据本次提交中的镜像目录生成下拉选项，同步提交工作流。推送后，在 GitHub Actions 选择相应分支即可看到更新后的下拉。
 
 - 省略 `image.json` 时构建 `linux/amd64`。需要 ARM64 时添加 `image.json`，内容为 `{"platform":"linux/arm64"}`。
 - 可以在同一目录添加 `smoke.sh`。工作流会在构建后运行 `bash smoke.sh <本地镜像引用> <平台>`。脚本以退出码报告验证结果。

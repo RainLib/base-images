@@ -10,7 +10,9 @@ on:
         default: All images
         options:
           - All images
-          - desensitize-runtime-base
+          # BEGIN generated image choices
+          - 'desensitize-runtime-base'
+          # END generated image choices
       version:
         description: Version to publish, e.g. 1.21.1 (leave blank to verify)
         type: string
